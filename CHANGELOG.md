@@ -3,6 +3,17 @@
 Sve značajne promjene idu ovdje. Format: [Keep a Changelog](https://keepachangelog.com/),
 verzije po [SemVer](https://semver.org/).
 
+## [0.2.2] - 2026-12-01
+
+### Fixed
+
+- **Količina paketa se sada stvarno čita.** Portal je ne šalje kao broj nego u
+  labelama progress bara (`text_right_label_arr: ["4", "GB"]`), a
+  `predefined_value` opisuje razdoblje u danima. Zato je „Free megabajti" prije
+  bio bez GB. Sada: 4/4 GB (b1), 5/5 GB (b2) — kako i web prikazuje.
+- Lijevi label je „koliko je ostalo", desni je veličina paketa; ako postoji samo
+  veličina, ostatak se računa iz postotka.
+
 ## [0.2.1] - 2026-12-01
 
 ### Fixed

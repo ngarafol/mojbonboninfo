@@ -158,6 +158,76 @@ def test_details_are_merged_into_the_number() -> None:
     assert internet.expires == date(2026, 12, 1)
 
 
+def test_quota_comes_from_the_progress_bar_labels() -> None:
+    """The portal sends the amount as ["4", "GB"], not as a number field."""
+    profile = {
+        "status": {"success": 1},
+        "packages": [
+            {
+                "type": "data",
+                "title": "Internet",
+                "options": [
+                    {
+                        "name": "Free megabajti",
+                        "active_flag": True,
+                        "expiration_date": "23.12.2026",
+                        "progress_bar": [
+                            {
+                                "percentage": 100,
+                                "predefined_value": 100,
+                                "predefined_value_unit": "day",
+                                "right_label_flag": True,
+                                "text_right_label": "4 GB",
+                                "text_right_label_arr": ["4", "GB"],
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+    number = account_from_api(
+        {"data": [{"msisdn": "385911234567"}]},
+        {"385911234567": NumberDetails(profile=profile)},
+        refreshed_at=NOW,
+    ).numbers[0]
+
+    package = number.packages[0]
+    assert (package.remaining, package.total, package.unit) == (4.0, 4.0, "GB")
+
+
+def test_left_label_is_what_is_left() -> None:
+    profile = {
+        "status": {"success": 1},
+        "packages": [
+            {
+                "type": "data",
+                "title": "Internet",
+                "options": [
+                    {
+                        "name": "Internet 30 GB",
+                        "active_flag": True,
+                        "progress_bar": [
+                            {
+                                "percentage": 71,
+                                "text_left_label": "21,4 GB",
+                                "text_right_label": "30 GB",
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+    package = account_from_api(
+        {"data": [{"msisdn": "385911234567"}]},
+        {"385911234567": NumberDetails(profile=profile)},
+        refreshed_at=NOW,
+    ).numbers[0].packages[0]
+
+    assert (package.remaining, package.total, package.unit) == (21.4, 30.0, "GB")
+
+
 def test_inactive_options_are_not_packages() -> None:
     account = account_from_api(
         {"data": [{"msisdn": "385911234567"}]},

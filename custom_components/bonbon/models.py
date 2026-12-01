@@ -255,38 +255,89 @@ def _package_from_option(option: dict[str, Any]) -> Package | None:
     if not name or name.lower() in ("nije aktivno", "none"):
         return None
 
-    remaining, unit, percentage = _quota(option)
+    remaining, total, unit, percentage = _quota(option)
     return Package(
         name=name,
         remaining=remaining,
+        total=total,
         unit=unit,
         percentage=percentage,
         expires=_as_date(option.get("expiration_date")),
     )
 
 
-def _quota(option: dict[str, Any]) -> tuple[float | None, str | None, float | None]:
-    """Find the amount/unit pair in the option's progress bars.
+def _quota(
+    option: dict[str, Any],
+) -> tuple[float | None, float | None, str | None, float | None]:
+    """Read the amount out of the option's progress bars.
 
-    Day-based bars describe how much of the period is left, not how much of the
-    package is left, so they are skipped. The portal does not always send an
-    amount at all ("Free megabajti" is a monthly promo), and then the package is
-    shown with its expiry only.
+    The portal does not put data quotas in a numeric field: they sit in the bar
+    labels (`text_right_label_arr: ["4", "GB"]`, or "4 GB" as a string), while
+    `predefined_value` describes the period in days. Left label is what is
+    left, right label is the package size.
     """
     bars = option.get("progress_bar")
     if not isinstance(bars, list):
-        return None, None, None
+        return None, None, None, None
 
     for bar in bars:
         if not isinstance(bar, dict):
             continue
-        unit = _unit(bar.get("predefined_value_unit"))
-        if unit is None:
-            continue
-        return _as_float(bar.get("predefined_value")), unit, _as_float(
-            bar.get("percentage")
+
+        left = _amount(bar.get("text_left_label_arr")) or _amount(
+            bar.get("text_left_label")
         )
-    return None, None, None
+        right = _amount(bar.get("text_right_label_arr")) or _amount(
+            bar.get("text_right_label")
+        )
+        numeric = _numeric_amount(bar)
+        if not (left or right or numeric):
+            continue
+
+        unit = (left or right or numeric or (None, None))[1]
+        # a lone number is what is left; only the right label is the size
+        total = (right or (None, None))[0]
+        remaining = (left or numeric or (None, None))[0]
+        percentage = _as_float(bar.get("percentage"))
+        if remaining is None and total is not None:
+            # only the size is known: a full bar means the whole package
+            remaining = (
+                total
+                if percentage is None or percentage >= 100
+                else round(total * percentage / 100, 3)
+            )
+        return remaining, total, unit, percentage
+
+    return None, None, None, None
+
+
+def _amount(value: Any) -> tuple[float | None, str | None] | None:
+    """Parse ("4", "GB") or "4 GB" into a number and a unit."""
+    if isinstance(value, list):
+        parts = [part for part in value if isinstance(part, (str, int, float))]
+        text = " ".join(str(part) for part in parts)
+    elif isinstance(value, str):
+        text = value
+    else:
+        return None
+
+    match = re.match(r"\s*([\d.,]+)\s*([A-Za-zČĆŠŽčćšž]{1,6})", text.strip())
+    if not match:
+        return None
+    unit = _unit(match.group(2))
+    number = _as_float(match.group(1))
+    if unit is None or number is None:
+        return None
+    return number, unit
+
+
+def _numeric_amount(bar: dict[str, Any]) -> tuple[float | None, str | None] | None:
+    """Some payloads do send a plain value/unit pair."""
+    unit = _unit(bar.get("predefined_value_unit"))
+    value = _as_float(bar.get("predefined_value"))
+    if unit is None or value is None:
+        return None
+    return value, unit
 
 
 def _unit(value: Any) -> str | None:
