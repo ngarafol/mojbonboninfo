@@ -209,7 +209,7 @@ def _merge_details(number: PhoneNumber, detail: NumberDetails) -> None:
     if currency:
         number.currency = currency.upper()
 
-    spending = _as_float(profile.get("spending_hrk"))
+    spending = _first_float(profile, ("spending_eur", "spending_hrk"))
     if spending is not None:
         number.spending = spending
 
@@ -220,72 +220,88 @@ def _merge_details(number: PhoneNumber, detail: NumberDetails) -> None:
         else None
     )
     if balance is None:
-        balance = _as_float(profile.get("balance")) or _as_float(
-            profile.get("balance_hrk")
-        )
+        balance = _as_float(profile.get("balance"))
     number.balance = balance
 
-    raw_packages = profile.get("packages") or packages_payload.get("packages") or []
-    if isinstance(raw_packages, list):
-        number.packages = [
-            parsed
-            for raw in raw_packages
-            if isinstance(raw, dict) and (parsed := _parse_package(raw)) is not None
-        ]
+    number.packages = _active_packages(profile.get("packages"))
 
 
-def _parse_package(raw: dict[str, Any]) -> Package | None:
-    """Parse one package from either payload.
+def _active_packages(categories: Any) -> list[Package]:
+    """Flatten the portal's categories into the packages that are really on.
 
-    The portal renders package quotas from a display-shaped list (name, current,
-    max, percentage, labels), so both shapes are accepted key by key.
+    `/profile/status` groups packages by category ("Internet", "Razgovori", ...)
+    and each category holds `options`; only an option with `active_flag` is
+    actually on the number. Inactive ones are literally named "Nije aktivno".
     """
-    name = _str(raw.get("package_name")) or _str(raw.get("name")) or _str(
-        raw.get("title")
-    )
-    if not name:
-        name = _str(raw.get("description"))
-    if not name:
+    if not isinstance(categories, list):
+        return []
+
+    packages: list[Package] = []
+    for category in categories:
+        if not isinstance(category, dict):
+            continue
+        for option in category.get("options") or []:
+            if not isinstance(option, dict) or not option.get("active_flag"):
+                continue
+            package = _package_from_option(option)
+            if package is not None:
+                packages.append(package)
+    return packages
+
+
+def _package_from_option(option: dict[str, Any]) -> Package | None:
+    """One active option -> Package; returns None for placeholder rows."""
+    name = _str(option.get("name")) or _str(option.get("short_name"))
+    if not name or name.lower() in ("nije aktivno", "none"):
         return None
 
-    remaining = _first_float(
-        raw, ("remaining", "current", "left", "available", "amount_current", "kolicina")
-    )
-    total = _first_float(
-        raw, ("total", "max", "amount", "package_size", "quota", "ukupno")
-    )
-    percentage = _as_float(raw.get("percentage"))
-    if percentage is None and remaining is not None and total:
-        percentage = round(remaining / total * 100, 1)
-
+    remaining, unit, percentage = _quota(option)
     return Package(
         name=name,
         remaining=remaining,
-        total=total,
-        unit=_unit(raw),
-        expires=_first_date(raw, ("expires", "valid_until", "date_end", "expiry")),
-        auto_renew=_as_bool(raw.get("auto_renew") or raw.get("renewal_flag")),
+        unit=unit,
         percentage=percentage,
+        expires=_as_date(option.get("expiration_date")),
     )
 
 
-def _unit(raw: dict[str, Any]) -> str | None:
-    """Return a short unit label for a package, or None when it has none."""
-    unit = _str(raw.get("unit")) or _str(raw.get("measure"))
-    if unit:
-        return _UNIT_ALIASES.get(unit.lower(), unit)
+def _quota(option: dict[str, Any]) -> tuple[float | None, str | None, float | None]:
+    """Find the amount/unit pair in the option's progress bars.
 
-    for key in ("text_left_label", "text_right_label", "package_type", "package_name"):
-        label = _str(raw.get(key))
-        if not label:
+    Day-based bars describe how much of the period is left, not how much of the
+    package is left, so they are skipped. The portal does not always send an
+    amount at all ("Free megabajti" is a monthly promo), and then the package is
+    shown with its expiry only.
+    """
+    bars = option.get("progress_bar")
+    if not isinstance(bars, list):
+        return None, None, None
+
+    for bar in bars:
+        if not isinstance(bar, dict):
             continue
-        token = label.strip().lower()
-        if token in _UNIT_ALIASES:
-            return _UNIT_ALIASES[token]
-        for suffix in ("gb", "mb", "sms", "min"):
-            if re.search(rf"\b{suffix}\b", token):
-                return _UNIT_ALIASES[suffix]
-    return None
+        unit = _unit(bar.get("predefined_value_unit"))
+        if unit is None:
+            continue
+        return _as_float(bar.get("predefined_value")), unit, _as_float(
+            bar.get("percentage")
+        )
+    return None, None, None
+
+
+def _unit(value: Any) -> str | None:
+    """Map a portal unit string to a short label, ignoring time units."""
+    text = _str(value)
+    if not text:
+        return None
+    key = text.strip().lower()
+    if key in ("day", "days", "dan", "dana", "month", "months", "mjesec"):
+        return None
+    if key in _UNIT_ALIASES:
+        return _UNIT_ALIASES[key]
+    if re.fullmatch(r"[a-z]{1,4}", key) and key in ("gb", "mb", "tb", "kb"):
+        return key.upper()
+    return text if len(text) <= 4 else None
 
 
 def _clean_msisdn(value: str) -> str:
@@ -313,15 +329,6 @@ def _first_float(raw: dict[str, Any], keys: tuple[str, ...]) -> float | None:
     """Return the first numeric value found for any of `keys`."""
     for key in keys:
         value = _as_float(raw.get(key))
-        if value is not None:
-            return value
-    return None
-
-
-def _first_date(raw: dict[str, Any], keys: tuple[str, ...]) -> date | None:
-    """Return the first date value found for any of `keys`."""
-    for key in keys:
-        value = _as_date(raw.get(key))
         if value is not None:
             return value
     return None

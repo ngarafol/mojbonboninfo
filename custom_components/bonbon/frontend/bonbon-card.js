@@ -345,7 +345,7 @@ class BonbonCard extends HTMLElement {
         )} ${unitLabel(pkg.unit)}</span>`
       : pkg.remaining !== null && pkg.remaining !== undefined
         ? `${fmtNumber(pkg.remaining, locale)} ${unitLabel(pkg.unit)}`
-        : "—";
+        : "";
     const meta = [
       pkg.expires
         ? `${locale?.startsWith("hr") ? "do" : "until"} ${fmtDate(pkg.expires, locale)}`
@@ -361,13 +361,9 @@ class BonbonCard extends HTMLElement {
       <li class="pkg" style="--accent:${accent}; --i:${index}">
         <div class="pkg-top">
           <span class="pkg-name">${esc(pkg.name || "Paket")}</span>
-          <span class="pkg-value">${value}</span>
+          ${value ? `<span class="pkg-value">${value}</span>` : ""}
         </div>
-        ${
-          hasQuota
-            ? `<div class="bar"><i data-w="${pct}"></i></div>`
-            : `<div class="bar thin"><i data-w="100" style="opacity:.25"></i></div>`
-        }
+        ${hasQuota ? `<div class="bar"><i data-w="${pct}"></i></div>` : ""}
         ${
           meta.length
             ? `<div class="pkg-meta">${meta.join(" · ")}</div>`

@@ -3,6 +3,19 @@
 Sve značajne promjene idu ovdje. Format: [Keep a Changelog](https://keepachangelog.com/),
 verzije po [SemVer](https://semver.org/).
 
+## [0.1.6] - 2026-12-01
+
+### Fixed
+
+- **Broj aktivnih paketa.** `/profile/status` ne vraća pakete nego četiri
+  kategorije (Internet, Razgovori, Ostalo, Kombinacije), a pravi paketi su u
+  `options[]` s `active_flag`. Prije se svaka kategorija brojala kao paket, pa
+  je broj s jednim Free megabajt paketom prikazivao „4 aktivna paketa".
+  Sada se čitaju samo opcije s `active_flag: true`.
+- Količina se čita iz `progress_bar` samo kad je u stvarnoj jedinici (GB/MB/
+  minuta/SMS); dnevni barovi opisuju razdoblje i više ne glume kvotu.
+- Kartica za paket bez kvote više ne crta lažni bar.
+
 ## [0.1.5] - 2026-12-01
 
 ### Added

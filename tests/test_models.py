@@ -45,22 +45,53 @@ PROFILE_OK = {
     "status": {"success": 1},
     "primary_currency": "eur",
     "spending_hrk": " 12,34",
+    "spending_eur": " 12,34",
+    "active_packages_count": 2,
     "packages": [
         {
-            "name": "Internet 30 GB",
-            "current": 21.4,
-            "max": 30,
-            "percentage": 71.3,
-            "text_left_label": "GB",
-            "active_flag": 1,
-            "info": "vrijedi do 01.12.2026.",
+            "type": "data",
+            "title": "Internet",
+            "options": [
+                {
+                    "name": "Free megabajti",
+                    "short_name": "Free megabajti",
+                    "package_type": "dataPromo",
+                    "package_size": "free",
+                    "active_flag": True,
+                    "expiration_date": "23.12.2026",
+                    "progress_bar": [
+                        {
+                            "percentage": 100,
+                            "predefined_value": 100,
+                            "predefined_value_unit": "day",
+                        }
+                    ],
+                },
+                {
+                    "name": "Internet 30 GB",
+                    "active_flag": True,
+                    "expiration_date": "01.12.2026",
+                    "progress_bar": [
+                        {
+                            "percentage": 71.3,
+                            "predefined_value": 21.4,
+                            "predefined_value_unit": "gb",
+                        }
+                    ],
+                },
+            ],
         },
         {
-            "package_name": "Minute prema svima",
-            "remaining": 240,
-            "total": 300,
-            "unit": "min",
-            "auto_renew": 1,
+            "type": "voice",
+            "title": "Razgovori",
+            "options": [
+                {
+                    "name": "Nije aktivno",
+                    "package_size": "none",
+                    "active_flag": False,
+                    "progress_bar": [],
+                }
+            ],
         },
     ],
 }
@@ -109,20 +140,32 @@ def test_details_are_merged_into_the_number() -> None:
     assert number.spending == 12.34
     assert number.details_available is True
 
+    # categories are flattened, inactive options are dropped
     assert [package.name for package in number.packages] == [
+        "Free megabajti",
         "Internet 30 GB",
-        "Minute prema svima",
     ]
-    internet = number.packages[0]
+
+    promo = number.packages[0]
+    assert promo.remaining is None
+    assert promo.unit is None  # only a day-based bar: no quota to show
+    assert promo.expires == date(2026, 12, 23)
+
+    internet = number.packages[1]
     assert internet.remaining == 21.4
-    assert internet.total == 30
     assert internet.unit == "GB"
     assert internet.percentage == 71.3
+    assert internet.expires == date(2026, 12, 1)
 
-    minutes = number.packages[1]
-    assert minutes.unit == "min"
-    assert minutes.total == 300
-    assert minutes.auto_renew is True
+
+def test_inactive_options_are_not_packages() -> None:
+    account = account_from_api(
+        {"data": [{"msisdn": "385911234567"}]},
+        {"385911234567": NumberDetails(profile=PROFILE_OK)},
+        refreshed_at=NOW,
+    )
+    names = [package.name for package in account.numbers[0].packages]
+    assert "Nije aktivno" not in names
 
 
 def test_portal_refusal_is_data_not_an_error() -> None:
@@ -151,16 +194,17 @@ def test_number_without_name_uses_display_text() -> None:
     assert number.label == "testni broj"
 
 
-def test_package_without_any_unit_does_not_crash() -> None:
+def test_package_without_any_quota_does_not_crash() -> None:
     """Regression: a package with no unit used to raise AttributeError."""
-    payload = {
-        "data": [{"msisdn": "385911234567"}],
-    }
+    payload = {"data": [{"msisdn": "385911234567"}]}
     profile = {
         "status": {"success": 1},
         "packages": [
-            {"package_name": "Nešto bez jedinice", "remaining": 3, "total": 5},
-            {"name": "Internet", "current": 1, "max": 2, "text_left_label": "GB"},
+            {
+                "type": "other",
+                "title": "Ostalo",
+                "options": [{"name": "Nešto bez jedinice", "active_flag": True}],
+            }
         ],
     }
     number = account_from_api(
@@ -170,7 +214,7 @@ def test_package_without_any_unit_does_not_crash() -> None:
     ).numbers[0]
 
     assert number.packages[0].unit is None
-    assert number.packages[1].unit == "GB"
+    assert number.packages[0].remaining is None
 
 
 def test_can_activate_is_not_always_an_object() -> None:
