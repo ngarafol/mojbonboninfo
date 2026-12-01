@@ -3,6 +3,17 @@
 Sve značajne promjene idu ovdje. Format: [Keep a Changelog](https://keepachangelog.com/),
 verzije po [SemVer](https://semver.org/).
 
+## [0.1.3] - 2026-12-01
+
+### Fixed
+
+- Prihvat "Copy as cURL" iz **Windows/cmd** formata (`^"` i `^` nastavci,
+  CRLF) i "Copy as fetch" — dosad su padali na parsiranju.
+- Kolačići iz zalijepljenog zahtjeva sada se vežu na `.bonbon.hr`, pa sesija
+  kopirana na `www.bonbon.hr` vrijedi i za `api4.bonbon.hr`.
+- Jasne poruke umjesto jedne općenite: `OPTIONS` (preflight) zahtjev, zahtjev
+  bez kolačića, zahtjev s drugog hosta.
+
 ## [0.1.2] - 2026-11-24
 
 ### Fixed

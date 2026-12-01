@@ -36,6 +36,12 @@ from .session_import import PortalSession, SessionImportError, parse_curl
 
 _LOGGER = logging.getLogger(__name__)
 
+IMPORT_ERRORS = {
+    "no_cookie": "invalid_session_no_cookie",
+    "options_request": "invalid_session_options",
+    "wrong_host": "invalid_session_host",
+}
+
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_CURL): selector.TextSelector(
@@ -167,8 +173,8 @@ async def _async_check(
     """Parse and prove a pasted session; returns (portal, account, error_key)."""
     try:
         portal = parse_curl(curl)
-    except SessionImportError:
-        return None, None, "invalid_session"
+    except SessionImportError as err:
+        return None, None, IMPORT_ERRORS.get(err.reason, "invalid_session")
     try:
         return portal, await _async_validate(hass, portal), None
     except BonbonAuthError:

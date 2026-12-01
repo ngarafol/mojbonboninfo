@@ -97,6 +97,65 @@ def test_parse_curl_keeps_authorization_header() -> None:
     assert portal.headers["authorization"] == "Bearer eyJhbGci"
 
 
+def test_parse_windows_cmd_copy_with_crlf() -> None:
+    """Chrome's "Copy as cURL (cmd)" wraps with ^ and quotes with ^"."""
+    curl = (
+        'curl ^"https://api4.bonbon.hr/msisdn_data/list-all^" ^\r\n'
+        '  -H ^"accept: application/json^" ^\r\n'
+        '  -H ^"cookie: PHPSESSID=abc123; bonbon_user=42^" ^\r\n'
+        "  --compressed"
+    )
+    portal = parse_curl(curl)
+    header = portal.cookies.header_for("https://api4.bonbon.hr/x") or ""
+    assert "PHPSESSID=abc123" in header
+    assert "bonbon_user=42" in header
+
+
+def test_parse_fetch_copy() -> None:
+    """Chrome's "Copy as fetch" ends up in the same session."""
+    fetch = (
+        'fetch("https://api4.bonbon.hr/msisdn_data/list-all", {\n'
+        '  "headers": {"cookie": "PHPSESSID=abc123"},\n'
+        '  "body": "{}",\n  "method": "POST"\n});'
+    )
+    portal = parse_curl(fetch)
+    assert "PHPSESSID=abc123" in (portal.cookies.header_for("https://www.bonbon.hr/") or "")
+
+
+def test_options_preflight_is_named() -> None:
+    """The OPTIONS row is the classic wrong pick; say so instead of "invalid"."""
+    curl = (
+        "curl 'https://api4.bonbon.hr/msisdn_data/list-all' -X OPTIONS "
+        "-H 'accept: */*'"
+    )
+    try:
+        parse_curl(curl)
+    except SessionImportError as err:
+        assert err.reason == "options_request"
+    else:
+        raise AssertionError("expected options_request")
+
+
+def test_request_without_cookies_is_named() -> None:
+    curl = "curl 'https://api4.bonbon.hr/msisdn_data/list-all' -H 'accept: json'"
+    try:
+        parse_curl(curl)
+    except SessionImportError as err:
+        assert err.reason == "no_cookie"
+    else:
+        raise AssertionError("expected no_cookie")
+
+
+def test_copied_cookie_reaches_the_api_host() -> None:
+    """A session copied on www must also be sent to api4."""
+    portal = parse_curl(
+        "curl 'https://www.bonbon.hr/profil' -H 'cookie: PHPSESSID=abc123'"
+    )
+    assert "PHPSESSID=abc123" in (
+        portal.cookies.header_for("https://api4.bonbon.hr/msisdn_data/list-all") or ""
+    )
+
+
 def test_parse_cookie_header_only() -> None:
     portal = parse_curl("Cookie: portalsession=abc; other=1")
     assert "portalsession=abc" in (portal.cookies.header_for(URL) or "")
