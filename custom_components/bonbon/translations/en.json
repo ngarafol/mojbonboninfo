@@ -34,10 +34,10 @@
     "step": {
       "init": {
         "title": "Bonbon options",
-        "description": "How often to poll the portal, and which numbers to hide.",
+        "description": "Which numbers to show, and how often to poll the portal.",
         "data": {
           "scan_interval_hours": "Refresh interval (hours)",
-          "excluded_numbers": "Hidden numbers"
+          "included_numbers": "Numbers to show"
         }
       }
     }

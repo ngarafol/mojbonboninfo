@@ -34,10 +34,10 @@
     "step": {
       "init": {
         "title": "bonbon opcije",
-        "description": "Koliko često osvježavati portal i koje brojeve sakriti.",
+        "description": "Koji brojevi se prikazuju i koliko često osvježavati portal.",
         "data": {
           "scan_interval_hours": "Interval osvježavanja (sati)",
-          "excluded_numbers": "Skriveni brojevi"
+          "included_numbers": "Brojevi u prikazu"
         }
       }
     }

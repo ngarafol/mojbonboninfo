@@ -204,7 +204,7 @@ class BonbonCard extends HTMLElement {
     return `
       <style>${STYLES}</style>
       <div class="card">
-        <div class="glow"></div>
+        <div class="glow"></div><div class="glow glow-2"></div>
         <header class="head">
           <div class="brand">
             <span class="mark"></span>
@@ -360,7 +360,7 @@ class BonbonCard extends HTMLElement {
     return `
       <li class="pkg" style="--accent:${accent}; --i:${index}">
         <div class="pkg-top">
-          <span class="pkg-name">${esc(pkg.name || "Paket")}</span>
+          <span class="pkg-name"><i class="dot"></i>${esc(pkg.name || "Paket")}</span>
           ${value ? `<span class="pkg-value">${value}</span>` : ""}
         </div>
         ${hasQuota ? `<div class="bar"><i data-w="${pct}"></i></div>` : ""}
@@ -373,19 +373,33 @@ class BonbonCard extends HTMLElement {
   }
 
   _ring(days, locale) {
+    const hr = locale?.startsWith("hr");
     const span = 30;
     const left = days === null ? 0 : Math.max(0, Math.min(span, days));
+    const expired = days !== null && days < 0;
     const ratio = days === null ? 0 : Math.max(left / span, 0.06);
     const circumference = 2 * Math.PI * 18;
     const dash = `${(circumference * ratio).toFixed(1)} ${circumference.toFixed(1)}`;
-    const tone = days !== null && days <= 3 ? "#f87171" : "url(#ringGrad)";
+    const tone = expired || (days !== null && days <= 3) ? "#f87171" : "url(#ringGrad)";
+    const value = expired
+      ? hr ? "isteklo" : "expired"
+      : days === null
+        ? "—"
+        : String(days);
+    const unit = expired
+      ? ""
+      : days === 1
+        ? hr ? "dan" : "day"
+        : days === null
+          ? hr ? "dana" : "days"
+          : hr ? "dana" : "days";
+    const counter = !expired && days !== null
+      ? `count` : "";
     return `
-      <div class="ring ${days !== null && days <= 3 ? "low" : ""}" title="${
-        locale?.startsWith("hr") ? "Valjanost" : "Validity"
+      <div class="ring ${expired || (days !== null && days <= 3) ? "low" : ""}" title="${
+        hr ? "Valjanost" : "Validity"
       }">
-        <svg viewBox="0 0 44 44" role="img" aria-label="${
-          days === null ? "—" : `${days}`
-        }">
+        <svg viewBox="0 0 44 44" role="img" aria-label="${value}">
           <defs>
             <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stop-color="#a78bfa"/>
@@ -398,9 +412,9 @@ class BonbonCard extends HTMLElement {
                   ${days === null ? 'opacity="0"' : ""}
                   transform="rotate(-90 22 22)"></circle>
         </svg>
-        <div class="ring-label">
-          <strong class="count" data-value="${days ?? ""}">${days === null ? "—" : days}</strong>
-          <span>${locale?.startsWith("hr") ? "dana" : "days"}</span>
+        <div class="ring-label ${expired ? "expired" : ""}">
+          <strong class="${counter}" ${counter ? `data-value="${days}"` : ""}>${value}</strong>
+          ${unit ? `<span>${unit}</span>` : ""}
         </div>
       </div>`;
   }
@@ -592,7 +606,7 @@ const STYLES = `
     animation: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .card:hover {
-    transform: translateY(-2px);
+    transform: translateY(-3px);
     box-shadow:
       0 1px 0 rgba(255, 255, 255, 0.1) inset,
       0 26px 48px -20px rgba(9, 5, 20, 0.95),
@@ -600,7 +614,27 @@ const STYLES = `
   }
   .card::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(118deg, rgba(255, 255, 255, 0.07) 0%, transparent 38%);
+    background: linear-gradient(
+      115deg, transparent 32%, rgba(255, 255, 255, 0.16) 50%, transparent 68%
+    );
+    background-size: 260% 100%;
+    animation: sheen 7s ease-in-out infinite;
+    z-index: 2;
+  }
+  .card::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit;
+    padding: 2px; pointer-events: none; z-index: 3;
+    background: conic-gradient(#a78bfa, #f472b6, #22d3ee, #fbbf24, #a78bfa);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: 0.9;
+  }
+  .glow-2 {
+    inset: auto auto -45% -20%;
+    width: 240px; height: 240px;
+    background: radial-gradient(circle, rgba(34, 211, 238, 0.32), transparent 65%);
+    animation-direction: alternate-reverse;
+    animation-duration: 18s;
   }
   .glow {
     position: absolute;
@@ -711,6 +745,7 @@ const STYLES = `
     text-align: center; line-height: 1;
   }
   .ring-label strong { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+  .ring-label.expired strong { font-size: 10px; letter-spacing: 0; color: #fca5a5; text-transform: uppercase; }
   .ring-label span {
     font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase;
     color: var(--bonbon-muted); margin-top: 2px;
@@ -747,8 +782,14 @@ const STYLES = `
   }
   .pkg-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
   .pkg-name {
-    font-size: 13px; font-weight: 650; min-width: 0; overflow: hidden;
-    text-overflow: ellipsis; white-space: nowrap;
+    font-size: 13.5px; font-weight: 700; min-width: 0; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; display: flex;
+    align-items: center; gap: 7px;
+  }
+  .pkg-name .dot {
+    width: 6px; height: 6px; border-radius: 50%; flex: 0 0 6px;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent), 0 0 2px var(--accent);
   }
   .pkg-value { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .pkg-value .muted { color: var(--bonbon-muted); }
@@ -758,10 +799,16 @@ const STYLES = `
   }
   .bar.thin { height: 3px; }
   .bar > i {
-    display: block; height: 100%; width: 0; border-radius: inherit;
+    display: block; height: 100%; width: 0; border-radius: inherit; position: relative;
+    overflow: hidden;
     background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #ffffff));
     box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent);
     transition: width 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .bar > i::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-120%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+    animation: shimmer 2.8s ease-in-out infinite;
   }
   .pkg-meta { margin-top: 6px; font-size: 10.5px; color: var(--bonbon-muted); }
   .none {
@@ -793,13 +840,18 @@ const STYLES = `
   @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-24px, 18px, 0) scale(1.12); } }
+  @keyframes sheen { 0%, 55% { background-position: 160% 0; } 100% { background-position: -60% 0; } }
+  @keyframes shimmer { to { transform: translateX(220%); } }
 
   @container (max-width: 330px) {
     .ring { width: 66px; height: 66px; flex-basis: 66px; }
     .chip { font-size: 10px; padding: 3px 7px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .card, .pkg, .glow, .arc, .bar > i { animation: none !important; transition: none !important; }
+    .card, .pkg, .glow, .arc, .bar > i, .card::before, .card::after, .bar > i::after {
+      animation: none !important; transition: none !important;
+    }
+    .card::after { opacity: 0; }
   }
 `;
 

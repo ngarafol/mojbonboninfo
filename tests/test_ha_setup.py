@@ -12,7 +12,12 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.bonbon.api import BonbonAuthError
-from custom_components.bonbon.const import CONF_CURL, CONF_SESSION, DOMAIN
+from custom_components.bonbon.const import (
+    CONF_CURL,
+    CONF_INCLUDED_NUMBERS,
+    CONF_SESSION,
+    DOMAIN,
+)
 from custom_components.bonbon.models import Account, Package, PhoneNumber
 
 ACCOUNT = Account(
@@ -169,6 +174,36 @@ async def test_dead_session_starts_reauth(hass: HomeAssistant) -> None:
     assert config_entry.state is ConfigEntryState.SETUP_ERROR
     flows = hass.config_entries.flow.async_progress()
     assert any(flow["context"].get("source") == "reauth" for flow in flows)
+
+
+async def test_only_included_numbers_get_entities(hass: HomeAssistant) -> None:
+    """The options list decides which numbers reach the dashboard."""
+    both = Account(
+        numbers=[
+            PhoneNumber(msisdn="+385911234567", label="prvi", balance=1.0),
+            PhoneNumber(msisdn="+385929876543", label="drugi", balance=2.0),
+        ],
+        refreshed_at=ACCOUNT.refreshed_at,
+    )
+    config_entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="both",
+        data=entry().data,
+        options={CONF_INCLUDED_NUMBERS: ["+385929876543"]},
+    )
+    config_entry.add_to_hass(hass)
+
+    with patch(
+        "custom_components.bonbon.api.BonbonAPI.async_get_account",
+        new=AsyncMock(return_value=both),
+    ):
+        assert await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    shown = {
+        state.attributes["bonbon_number"] for state in states_with(hass, "bonbon_number")
+    }
+    assert shown == {"+385929876543"}
 
 
 async def test_config_flow_accepts_a_browser_session(hass: HomeAssistant) -> None:

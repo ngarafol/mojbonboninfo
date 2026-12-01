@@ -22,7 +22,7 @@ from .const import (
     ATTR_BONBON,
     ATTR_BONBON_ENTRY_ID,
     ATTR_BONBON_NUMBER,
-    CONF_EXCLUDED_NUMBERS,
+    CONF_INCLUDED_NUMBERS,
     DOMAIN,
     MANUFACTURER,
     PORTAL_URL,
@@ -42,10 +42,10 @@ async def async_setup_entry(
 ) -> None:
     """Create the entities for every visible number."""
     coordinator = entry.runtime_data
-    excluded = set(entry.options.get(CONF_EXCLUDED_NUMBERS, []))
+    included = entry.options.get(CONF_INCLUDED_NUMBERS)
     entities: list[SensorEntity] = []
     for number in coordinator.data.numbers:
-        if number.msisdn in excluded:
+        if included and number.msisdn not in included:
             continue
         entities.extend(
             (
@@ -209,9 +209,11 @@ class BonbonPackagesSensor(BonbonEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Return the packages with quotas and expiry."""
+        packages = self.number.packages
         return {
             **super().extra_state_attributes,
-            "packages": [package.as_dict() for package in self.number.packages],
+            "package_names": [package.name for package in packages],
+            "packages": [package.as_dict() for package in packages],
         }
 
 

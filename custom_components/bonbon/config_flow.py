@@ -21,7 +21,7 @@ from .api import (
 )
 from .const import (
     CONF_CURL,
-    CONF_EXCLUDED_NUMBERS,
+    CONF_INCLUDED_NUMBERS,
     CONF_SCAN_INTERVAL_HOURS,
     CONF_SESSION,
     DEFAULT_SCAN_INTERVAL,
@@ -154,8 +154,9 @@ class BonbonOptionsFlow(OptionsFlow):
         if numbers:
             schema[
                 vol.Optional(
-                    CONF_EXCLUDED_NUMBERS,
-                    default=self.config_entry.options.get(CONF_EXCLUDED_NUMBERS, []),
+                    CONF_INCLUDED_NUMBERS,
+                    default=self.config_entry.options.get(CONF_INCLUDED_NUMBERS)
+                    or list(numbers),
                 )
             ] = selector.SelectSelector(
                 selector.SelectSelectorConfig(

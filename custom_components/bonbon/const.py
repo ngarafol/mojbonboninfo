@@ -17,7 +17,7 @@ MAX_SCAN_INTERVAL_HOURS: Final = 24
 CONF_SCAN_INTERVAL_HOURS: Final = "scan_interval_hours"
 CONF_CURL: Final = "curl"
 CONF_SESSION: Final = "session"
-CONF_EXCLUDED_NUMBERS: Final = "excluded_numbers"
+CONF_INCLUDED_NUMBERS: Final = "included_numbers"
 
 # Portal / SSO endpoints.
 PORTAL_URL: Final = "https://www.bonbon.hr"

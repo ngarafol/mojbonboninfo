@@ -3,6 +3,21 @@
 Sve značajne promjene idu ovdje. Format: [Keep a Changelog](https://keepachangelog.com/),
 verzije po [SemVer](https://semver.org/).
 
+## [0.2.0] - 2026-12-01
+
+### Added
+
+- **Brojevi u prikazu** — multi-select u opcijama integracije. Neoznačeni
+  brojevi ne dobiju entitete, pa ih nema ni na kartici.
+- `package_names` atribut na senzoru aktivnih paketa (lista imena, vidljiva u
+  HA bez otvaranja kartice).
+
+### Changed
+
+- Kartica: gradijentni rub, druga aurora u pozadini, shimmer na progress
+  barovima, imena paketa s obojenim markerom po vrsti.
+- Ring valjanosti piše „1 dan" / „ISTEKLO" umjesto negativnih dana.
+
 ## [0.1.6] - 2026-12-01
 
 ### Fixed

@@ -93,7 +93,8 @@ Dodaj karticu kroz UI (**Add card → Bonbon**) ili ručno:
 type: custom:bonbon-card
 ```
 
-Kartica sama pronalazi sve brojeve. Ako imaš više računa, možeš je zaključati
+Kartica sama pronalazi sve brojeve koji su uključeni u opcijama, s imenima
+aktivnih paketa, gradijentnim rubom i animiranim progresima. Ako imaš više računa, možeš je zaključati
 na jedan:
 
 ```yaml
@@ -122,10 +123,19 @@ Za svaki broj dobiješ uređaj (naziv = labela ili `bonbon +385...`) i ove senzo
 | `sensor.bonbon_<broj>_phone_number` | `+385911111111` | nosi cijeli `bonbon` atribut za karticu |
 | `sensor.bonbon_<broj>_account_balance` | `12.34` EUR | `device_class: monetary` |
 | `sensor.bonbon_<broj>_valid_until` | `2026-12-01` | datum + atribut `days_left` |
-| `sensor.bonbon_<broj>_active_packages` | broj aktivnih paketa | atribut `packages` s cijelim popisom |
+| `sensor.bonbon_<broj>_active_packages` | broj aktivnih paketa | atributi `package_names` (lista imena) i `packages` (puni detalji) |
 | `sensor.bonbon_<broj>_data_left` | preostalo GB | samo ako broj ima data paket |
 | `sensor.bonbon_<broj>_minutes_left` | preostalo minuta | samo ako ima minute |
 | `sensor.bonbon_<broj>_sms_left` | preostalo SMS | samo ako ima SMS |
+
+### Opcije
+
+**Settings → Devices & services → Bonbon → Configure**
+
+| Opcija | Što radi |
+|---|---|
+| **Brojevi u prikazu** | Označi samo brojeve koje želiš u Home Assistantu; ostali ne dobiju entitete ni mjesto na kartici. |
+| **Interval osvježavanja** | 1–24 h (default 3 h). |
 
 Entity ID-evi prate jezik Home Assistenta — na hrvatskom su npr.
 `sensor.bonbon_385911111111_stanje_racuna` i `..._preostalo_podataka`, a ako
