@@ -245,19 +245,21 @@ class BonbonCard extends HTMLElement {
 
   _pills(sources, locale) {
     return `<div class="pills" role="tablist">${sources
-      .map(
-        (source, index) => `
+      .map((source, index) => {
+        const full = fmtPhone(source.data.msisdn);
+        const label = source.data.label;
+        const short =
+          label && label.length <= 18
+            ? label
+            : `…${String(source.data.msisdn).replace(/\D/g, "").slice(-4)}`;
+        return `
         <button class="pill ${index === this._selected ? "on" : ""}" type="button"
                 role="tab" aria-selected="${index === this._selected}"
+                title="${esc(full)}" aria-label="${esc(full)}"
                 data-index="${index}">
-          <span class="pill-num">${esc(fmtPhone(source.data.msisdn))}</span>
-          ${
-            source.data.label
-              ? `<span class="pill-label">${esc(source.data.label)}</span>`
-              : ""
-          }
-        </button>`
-      )
+          <span class="pill-label">${esc(short)}</span>
+        </button>`;
+      })
       .join("")}</div>`;
   }
 
@@ -677,17 +679,14 @@ const STYLES = `
   .icon-btn.spin ha-icon { animation: spin 700ms linear infinite; }
 
   .pills {
-    display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px;
-    scrollbar-width: none;
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 2px 10px;
   }
-  .pills::-webkit-scrollbar { display: none; }
   .pill {
-    appearance: none; cursor: pointer; white-space: nowrap;
+    appearance: none; cursor: pointer; max-width: 100%;
     border: 1px solid var(--bonbon-line); background: rgba(255, 255, 255, 0.04);
-    color: var(--bonbon-muted); border-radius: 999px; padding: 6px 12px;
-    font: inherit; font-size: 12px; font-weight: 600;
-    display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
-    transition: all 180ms ease;
+    color: var(--bonbon-muted); border-radius: 999px; padding: 5px 11px;
+    font: inherit; transition: all 180ms ease;
+    display: inline-flex; align-items: center;
   }
   .pill:hover { color: #fff; border-color: rgba(255, 255, 255, 0.2); }
   .pill.on {
@@ -695,7 +694,10 @@ const STYLES = `
     background: linear-gradient(120deg, rgba(167, 139, 250, 0.9), rgba(244, 114, 182, 0.85));
     box-shadow: 0 6px 18px -8px rgba(244, 114, 182, 0.9);
   }
-  .pill-label { font-size: 10px; font-weight: 500; opacity: 0.72; }
+  .pill-label {
+    font-size: 12px; font-weight: 650; max-width: 15ch;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
 
   .hero {
     position: relative; z-index: 1; display: flex; align-items: center;

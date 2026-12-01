@@ -33,11 +33,11 @@
       </div>
       <div>
         <bonbon-card id="multi"></bonbon-card>
-        <div class="caption">dva broja · tabovi i paketi</div>
+        <div class="caption">četiri broja · tabovi i paketi</div>
       </div>
       <div style="width:320px">
         <bonbon-card id="compact"></bonbon-card>
-        <div class="caption">320 px · uski stupac</div>
+        <div class="caption">320 px · četiri broja</div>
       </div>
       <div>
         <bonbon-card id="minimal"></bonbon-card>
@@ -107,6 +107,10 @@
         { name: "Minute prema svima", remaining: 240, total: 300, unit: "min", expires: "2026-12-01", auto_renew: true },
       ], 640);
 
+      addNumber("e2", "+385977377574", "lepi bonovača", 0, "2027-02-23", [], 9000);
+      addNumber("e2", "+385976880805", "b1", 35.58, "2027-02-22", [
+        { name: "Free megabajti", remaining: null, total: null, unit: null, expires: "2026-12-23", auto_renew: false },
+      ], 9000);
       addNumber("e2", "+385929876543", "Marko", 3.05, "2026-11-27", [
         { name: "Internet 5 GB", remaining: 0.8, total: 5, unit: "GB", expires: "2026-11-27", auto_renew: false },
         { name: "SMS paket", remaining: 50, total: 50, unit: "SMS", expires: "2026-11-27", auto_renew: false },
@@ -127,7 +131,7 @@
         multi.hass = hass;
 
         const compact = document.getElementById("compact");
-        compact.setConfig({ entry_id: "e1" });
+        compact.setConfig({ entry_id: "e2" });
         compact.hass = hass;
 
         const minimal = document.getElementById("minimal");

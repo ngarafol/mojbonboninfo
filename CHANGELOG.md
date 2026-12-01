@@ -3,6 +3,15 @@
 Sve značajne promjene idu ovdje. Format: [Keep a Changelog](https://keepachangelog.com/),
 verzije po [SemVer](https://semver.org/).
 
+## [0.2.1] - 2026-12-01
+
+### Fixed
+
+- Tabovi brojeva više ne klize izvan kartice: pilule su kompaktne (labela ili
+  zadnje 4 znamenke) i **prelamaju se u više redova**, pa se i četvrti broj vidi
+  i odabere bez horizontalnog skrolanja. Puni broj je u `title`/`aria-label` i u
+  hero dijelu.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added
