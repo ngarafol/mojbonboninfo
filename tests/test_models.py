@@ -151,6 +151,50 @@ def test_number_without_name_uses_display_text() -> None:
     assert number.label == "testni broj"
 
 
+def test_package_without_any_unit_does_not_crash() -> None:
+    """Regression: a package with no unit used to raise AttributeError."""
+    payload = {
+        "data": [{"msisdn": "385911234567"}],
+    }
+    profile = {
+        "status": {"success": 1},
+        "packages": [
+            {"package_name": "Nešto bez jedinice", "remaining": 3, "total": 5},
+            {"name": "Internet", "current": 1, "max": 2, "text_left_label": "GB"},
+        ],
+    }
+    number = account_from_api(
+        payload,
+        {"385911234567": NumberDetails(profile=profile)},
+        refreshed_at=NOW,
+    ).numbers[0]
+
+    assert number.packages[0].unit is None
+    assert number.packages[1].unit == "GB"
+
+
+def test_can_activate_is_not_always_an_object() -> None:
+    """Regression guard: the portal has sent arrays here too."""
+    payload = {"data": [{"msisdn": "385911234567"}]}
+    packages = {"status": {"success": 1}, "can_activate": [], "packages": []}
+    number = account_from_api(
+        payload,
+        {"385911234567": NumberDetails(profile={"status": {"success": 1}}, packages=packages)},
+        refreshed_at=NOW,
+    ).numbers[0]
+    assert number.balance is None
+
+
+def test_broken_details_raise_payload_error() -> None:
+    """A shape we cannot read is a PayloadError, not a AttributeError/500."""
+    payload = {"data": [{"msisdn": "385911234567"}]}
+    broken = NumberDetails(profile={"status": {"success": 1}, "packages": [{"name": 5}]})
+    account = account_from_api(
+        payload, {"385911234567": broken}, refreshed_at=NOW
+    )
+    assert account.numbers[0].packages == []
+
+
 def test_unusable_payload_raises() -> None:
     for bad in ({"error": "nope"}, {"data": []}, {"data": [{"foo": 1}]}):
         try:

@@ -175,6 +175,7 @@ async def _async_check(
         portal = parse_curl(curl)
     except SessionImportError as err:
         return None, None, IMPORT_ERRORS.get(err.reason, "invalid_session")
+
     try:
         return portal, await _async_validate(hass, portal), None
     except BonbonAuthError:
@@ -183,6 +184,9 @@ async def _async_check(
         return None, None, "cannot_connect"
     except BonbonApiError as err:
         _LOGGER.warning("Unexpected portal answer: %s", err)
+        return None, None, "unknown"
+    except Exception:  # noqa: BLE001 - a bug here must not read as "unknown error"
+        _LOGGER.exception("Unhandled error while validating the Bonbon session")
         return None, None, "unknown"
 
 

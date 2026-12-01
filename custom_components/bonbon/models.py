@@ -135,13 +135,18 @@ def account_from_api(
         raise PayloadError("no numbers in /msisdn_data/list-all")
 
     account = Account(numbers=[], refreshed_at=refreshed_at)
-    for item in items:
+    for item in items:  # noqa: PLR1702
         number = _parse_number(item)
         if number is None:
             continue
         detail = details.get(number.msisdn) or details.get(number.slug)
         if detail is not None:
-            _merge_details(number, detail)
+            try:
+                _merge_details(number, detail)
+            except (AttributeError, TypeError, ValueError) as err:
+                raise PayloadError(
+                    f"cannot read details for {number.msisdn}: {err}"
+                ) from err
         account.numbers.append(number)
     if not account.numbers:
         raise PayloadError("no parsable numbers in /msisdn_data/list-all")
@@ -208,7 +213,12 @@ def _merge_details(number: PhoneNumber, detail: NumberDetails) -> None:
     if spending is not None:
         number.spending = spending
 
-    balance = _as_float((packages_payload.get("can_activate") or {}).get("balance"))
+    can_activate = packages_payload.get("can_activate")
+    balance = (
+        _as_float(can_activate.get("balance"))
+        if isinstance(can_activate, dict)
+        else None
+    )
     if balance is None:
         balance = _as_float(profile.get("balance")) or _as_float(
             profile.get("balance_hrk")
@@ -260,25 +270,22 @@ def _parse_package(raw: dict[str, Any]) -> Package | None:
 
 
 def _unit(raw: dict[str, Any]) -> str | None:
-    """Return a short unit label for a package."""
+    """Return a short unit label for a package, or None when it has none."""
     unit = _str(raw.get("unit")) or _str(raw.get("measure"))
-    if not unit:
-        labels = [
-            _str(raw.get("text_left_label")),
-            _str(raw.get("text_right_label")),
-            _str(raw.get("package_type")),
-            _str(raw.get("package_name")),
-        ]
-        for label in labels:
-            if not label:
-                continue
-            token = label.strip().lower()
-            if token in _UNIT_ALIASES:
-                return _UNIT_ALIASES[token]
-            for suffix in ("gb", "mb", "sms", "min"):
-                if re.search(rf"\b{suffix}\b", token):
-                    return _UNIT_ALIASES[suffix]
-    return _UNIT_ALIASES.get(unit.lower(), unit)
+    if unit:
+        return _UNIT_ALIASES.get(unit.lower(), unit)
+
+    for key in ("text_left_label", "text_right_label", "package_type", "package_name"):
+        label = _str(raw.get(key))
+        if not label:
+            continue
+        token = label.strip().lower()
+        if token in _UNIT_ALIASES:
+            return _UNIT_ALIASES[token]
+        for suffix in ("gb", "mb", "sms", "min"):
+            if re.search(rf"\b{suffix}\b", token):
+                return _UNIT_ALIASES[suffix]
+    return None
 
 
 def _clean_msisdn(value: str) -> str:

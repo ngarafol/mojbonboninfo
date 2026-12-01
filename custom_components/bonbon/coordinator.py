@@ -66,6 +66,9 @@ class BonbonCoordinator(DataUpdateCoordinator[Account]):
             raise UpdateFailed(f"Cannot reach bonbon.hr: {err}") from err
         except BonbonApiError as err:
             raise UpdateFailed(f"Unexpected answer from bonbon.hr: {err}") from err
+        except Exception as err:  # noqa: BLE001 - keep polling, log the detail
+            _LOGGER.exception("Unhandled error while polling Bonbon")
+            raise UpdateFailed(f"Unhandled error: {err}") from err
 
         await self._async_save_session()
         return account

@@ -3,6 +3,19 @@
 Sve značajne promjene idu ovdje. Format: [Keep a Changelog](https://keepachangelog.com/),
 verzije po [SemVer](https://semver.org/).
 
+## [0.1.4] - 2026-12-01
+
+### Fixed
+
+- **Rušenje pri dohvaćanju paketa bez jedinice.** `_unit()` je vraćao
+  `None.lower()` kad paket nije imao ni `unit` ni prepoznatljiv naziv, pa je
+  cijeli config flow završio kao „unknown error". Sada takav paket dobije
+  `unit: null` i prikaže se s onim što ima.
+- `can_activate` se više ne pretpostavlja kao objekt (portal je znao poslati i
+  listu).
+- Neočekivana iznimka u flowu/pollingu više ne izlazi kao generička poruka:
+  logira se s tracebackom, a korisnik dobije normalnu poruku.
+
 ## [0.1.3] - 2026-12-01
 
 ### Fixed
