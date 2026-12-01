@@ -13,6 +13,8 @@ import aiohttp
 
 from homeassistant.exceptions import HomeAssistantError
 
+import logging
+
 from .const import (
     API_HEADERS,
     API_NUMBERS,
@@ -31,6 +33,8 @@ from .models import (
     account_from_api,
 )
 from .session_import import PortalSession
+
+_LOGGER = logging.getLogger(__name__)
 
 MAX_REDIRECTS = 8
 TIMEOUT = aiohttp.ClientTimeout(total=45)
@@ -150,7 +154,7 @@ class BonbonAPI:
         if response.status >= 400:
             return False
         path = urlsplit(response.url).path
-        return path.startswith("/profil")
+        return path.startswith("/profil") and "/sso" not in path
 
     async def _async_number_details(self, msisdn: str) -> NumberDetails:
         """Fetch balance/packages for one number; a refusal is data, not an error."""
@@ -180,12 +184,27 @@ class BonbonAPI:
             data=json.dumps(payload).encode(),
             extra_headers={"Content-Type": "application/json; charset=UTF-8"},
         )
-        if response.status in (401, 403):
-            raise BonbonAuthError(f"portal returned HTTP {response.status}")
+        if response.status in (400, 401, 403):
+            # a dead PHP session answers 400 as often as 401; both mean "log in
+            # again", and the body says which
+            cookie = self.portal.cookies.header_for(
+                urljoin(self._base_url, path)
+            ) or ""
+            _LOGGER.debug(
+                "portal refused %s: HTTP %s, %s cookies, header %s bytes",
+                path,
+                response.status,
+                len(self.portal.cookies.live()),
+                len(cookie),
+            )
+            detail = _excerpt(response.body)
+            raise BonbonAuthError(f"portal returned HTTP {response.status}: {detail}")
         if response.status >= 400:
             if allow_failure:
                 return None
-            raise BonbonApiError(f"portal returned HTTP {response.status}")
+            raise BonbonApiError(
+                f"portal returned HTTP {response.status}: {_excerpt(response.body)}"
+            )
 
         body = response.json()
         if not isinstance(body, dict):
@@ -248,6 +267,13 @@ class BonbonAPI:
                 raise BonbonConnectionError(str(err)) from err
 
         raise BonbonApiError("too many redirects")
+
+
+def _excerpt(body: bytes, limit: int = 160) -> str:
+    """Short, single-line body preview for error messages and logs."""
+    text = body.decode("utf-8", "replace")
+    text = " ".join(text.split())
+    return text[:limit] + ("…" if len(text) > limit else "")
 
 
 def _ok(payload: dict[str, Any] | None) -> bool:

@@ -3,6 +3,19 @@
 Sve značajne promjene idu ovdje. Format: [Keep a Changelog](https://keepachangelog.com/),
 verzije po [SemVer](https://semver.org/).
 
+## [0.3.2] - 2026-12-01
+
+### Fixed
+
+- **HTTP 400 se tretira kao istekla sesija.** Portal na mrtvu PHP sesiju
+  odgovara 400 (ne samo 401), pa je integracija vrtjela „failed setup, will
+  retry" u nedogled. Sada ide kroz tihu obnovu, a ako ne uspije — reauth prompt
+  (zalijepiš svježi cURL).
+- Poruka o grešci sada sadrži **prvih 160 znakova odgovora portala**, pa se iz
+  samog teksta vidi je li sesija ili nešto drugo.
+- U debug log se ispiše koliko kolačića i koliko bajtova Cookie headera je
+  poslano (bez vrijednosti) kad portal odbije zahtjev.
+
 ## [0.3.1] - 2026-12-01
 
 ### Fixed
