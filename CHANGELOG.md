@@ -3,6 +3,17 @@
 Sve značajne promjene idu ovdje. Format: [Keep a Changelog](https://keepachangelog.com/),
 verzije po [SemVer](https://semver.org/).
 
+## [0.3.1] - 2026-12-01
+
+### Fixed
+
+- **Kartica je nestala kad integracija ne uspije.** Registracija kartice je
+  bila na kraju `async_setup_entry`, pa ako prvi refresh padne (istekla sesija,
+  portal nedostupan), Home Assistant nikad ne učita `bonbon-card.js` i dashboard
+  prikaže „Custom element doesn't exist". Sada se kartica registrira u
+  `async_setup`, neovisno o stanju računa — i može se dodati prije nego je
+  integracija uopće konfigurirana.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added

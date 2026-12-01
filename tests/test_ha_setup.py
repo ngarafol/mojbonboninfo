@@ -206,6 +206,30 @@ async def test_only_included_numbers_get_entities(hass: HomeAssistant) -> None:
     assert shown == {"+385929876543"}
 
 
+async def test_card_exists_even_when_the_account_fails(hass: HomeAssistant) -> None:
+    """The dashboard must not lose the card because polling broke."""
+    config_entry = entry()
+    config_entry.add_to_hass(hass)
+
+    with patch(
+        "custom_components.bonbon.api.BonbonAPI.async_get_account",
+        new=AsyncMock(side_effect=BonbonAuthError("expired")),
+    ), patch(
+        "custom_components.bonbon.api.BonbonAPI.async_touch_portal",
+        new=AsyncMock(return_value=False),
+    ), patch(
+        "custom_components.bonbon.api.BonbonAPI.async_silent_reauth",
+        new=AsyncMock(return_value=False),
+    ):
+        await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert any(
+        "bonbon-card.js" in url
+        for url in hass.data[DATA_EXTRA_MODULE_URL].urls
+    ), "the card resource must be registered by async_setup, not by the entry"
+
+
 async def test_config_flow_accepts_a_browser_session(hass: HomeAssistant) -> None:
     """Pasting a cURL creates the entry with a stable unique id."""
     result = await hass.config_entries.flow.async_init(

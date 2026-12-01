@@ -28,6 +28,12 @@ PLATFORMS: list[Platform] = [Platform.SENSOR]
 type BonbonConfigEntry = ConfigEntry[BonbonCoordinator]
 
 
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Serve the card even before (or without) a working account."""
+    await _async_register_card(hass)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: BonbonConfigEntry) -> bool:
     """Set up Bonbon from a config entry."""
     portal = await _async_load_session(hass, entry)
@@ -40,7 +46,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: BonbonConfigEntry) -> bo
     entry.runtime_data = coordinator
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
 
-    await _async_register_card(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
