@@ -77,6 +77,18 @@ const unitLabel = (unit) => {
   return unit;
 };
 
+const matchesPicked = (data, picked) => {
+  const digits = String(data.msisdn).replace(/\D/g, "");
+  const label = String(data.label || "").toLowerCase().replace(/[^0-9a-zčćšžđ]/g, "");
+  return picked.some(
+    (value) =>
+      digits === value ||
+      digits.endsWith(value) ||
+      (label && value === label) ||
+      String(data.msisdn).toLowerCase().replace(/[^0-9a-z]/g, "") === value
+  );
+};
+
 const kindOf = (pkg) => {
   const unit = (pkg.unit || "").toUpperCase();
   if (unit === "GB" || unit === "MB") return "data";
@@ -143,12 +155,18 @@ class BonbonCard extends HTMLElement {
 
   _collect() {
     const states = this._hass?.states || {};
-    const wanted = this._config.entry_id;
+    const entry = this._config.entry_id;
     const explicit = this._config.entity;
+    const picked = (this._config.numbers || []).map((value) =>
+      String(value).toLowerCase().replace(/[^0-9a-zčćšžđ]/g, "")
+    );
     return Object.values(states)
       .filter((state) => state.attributes?.bonbon)
-      .filter((state) => !wanted || state.attributes.bonbon_entry_id === wanted)
+      .filter((state) => !entry || state.attributes.bonbon_entry_id === entry)
       .filter((state) => !explicit || state.entity_id === explicit)
+      .filter(
+        (state) => !picked.length || matchesPicked(state.attributes.bonbon, picked)
+      )
       .map((state) => ({
         entity_id: state.entity_id,
         state: state.state,
@@ -536,45 +554,109 @@ class BonbonCardEditor extends HTMLElement {
 
   _render() {
     if (!this._config) return;
-    const signature = JSON.stringify(this._config);
+
+    const entries = new Map();
+    const numbers = new Map();
+    for (const state of Object.values(this._hass?.states || {})) {
+      const attr = state.attributes?.bonbon;
+      if (!attr) continue;
+      entries.set(state.attributes.bonbon_entry_id, attr);
+      numbers.set(attr.msisdn, {
+        label: attr.label || fmtPhone(attr.msisdn),
+        entry: state.attributes.bonbon_entry_id,
+      });
+    }
+
+    const signature = `${JSON.stringify(this._config)}|${[
+      ...numbers.keys(),
+    ].join(",")}`;
     if (this._signature === signature && this._rendered) return;
     this._signature = signature;
     this._rendered = true;
-    const entries = new Map();
-    for (const state of Object.values(this._hass?.states || {})) {
-      const attr = state.attributes?.bonbon;
-      if (attr) entries.set(state.attributes.bonbon_entry_id, attr);
-    }
-    const value = this._config.entry_id || "";
+
+    const entry = this._config.entry_id || "";
+    const picked = (this._config.numbers || []).map((value) => {
+      const digits = String(value).replace(/\D/g, "");
+      return digits.length >= 3 ? digits : String(value).toLowerCase();
+    });
+    const isPicked = (msisdn) => {
+      const digits = String(msisdn).replace(/\D/g, "");
+      return picked.some((value) => digits === value || digits.endsWith(value));
+    };
+    const visible = [...numbers.entries()].filter(
+      ([, info]) => !entry || info.entry === entry
+    );
+
     this.innerHTML = `
-      <div style="display:flex;flex-direction:column;gap:12px;padding:8px 0">
+      <div style="display:flex;flex-direction:column;gap:14px;padding:8px 0">
         <label style="font-size:14px">
           bonbon račun
-          <select style="display:block;width:100%;margin-top:6px;padding:8px;border-radius:8px">
+          <select data-role="entry" style="display:block;width:100%;margin-top:6px;padding:8px;border-radius:8px">
             <option value="">Svi računi</option>
             ${[...entries.entries()]
               .map(
                 ([id, attr]) =>
-                  `<option value="${id}" ${id === value ? "selected" : ""}>${
+                  `<option value="${id}" ${id === entry ? "selected" : ""}>${
                     attr.label || fmtPhone(attr.msisdn)
                   }</option>`
               )
               .join("")}
           </select>
         </label>
+        <div style="font-size:14px">
+          Brojevi na kartici
+          <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px">
+            ${visible
+              .map(
+                ([msisdn, info]) => `
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px">
+                <input type="checkbox" data-role="number" value="${msisdn}"
+                       ${isPicked(msisdn) ? "checked" : ""}>
+                ${info.label}
+              </label>`
+              )
+              .join("")}
+          </div>
+          <small style="display:block;margin-top:6px;opacity:.6">
+            Ništa označeno = prikazuju se svi brojevi.
+          </small>
+        </div>
       </div>`;
-    this.querySelector("select")?.addEventListener("change", (event) => {
-      const entry_id = event.target.value;
-      const config = { ...this._config, entry_id };
-      if (!entry_id) delete config.entry_id;
-      this.dispatchEvent(
-        new CustomEvent("config-changed", {
-          detail: { config },
-          bubbles: true,
-          composed: true,
-        })
-      );
+
+    this.querySelector('[data-role="entry"]')?.addEventListener("change", (event) => {
+      const config = { ...this._config, entry_id: event.target.value };
+      if (!config.entry_id) delete config.entry_id;
+      config.numbers = (this._config.numbers || []).filter((msisdn) => {
+        const state = numbers.get(msisdn);
+        return !config.entry_id || state?.entry === config.entry_id;
+      });
+      if (!config.numbers.length) delete config.numbers;
+      this._emit(config);
     });
+
+    this.querySelectorAll('[data-role="number"]').forEach((box) => {
+      box.addEventListener("change", () => {
+        const config = { ...this._config };
+        const selected = [...this.querySelectorAll('[data-role="number"]')]
+          .filter((input) => input.checked)
+          .map((input) => input.value);
+        if (selected.length) config.numbers = selected;
+        else delete config.numbers;
+        this._emit(config);
+      });
+    });
+  }
+
+  _emit(config) {
+    this._config = config;
+    this._signature = JSON.stringify(config);
+    this.dispatchEvent(
+      new CustomEvent("config-changed", {
+        detail: { config },
+        bubbles: true,
+        composed: true,
+      })
+    );
   }
 }
 

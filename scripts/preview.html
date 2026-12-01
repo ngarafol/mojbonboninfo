@@ -40,6 +40,10 @@
         <div class="caption">320 px · četiri broja</div>
       </div>
       <div>
+        <bonbon-card id="subset"></bonbon-card>
+        <div class="caption">2 od 4 · numbers: [b1, Ivana]</div>
+      </div>
+      <div>
         <bonbon-card id="minimal"></bonbon-card>
         <div class="caption">bez paketa i bez stanja</div>
       </div>
@@ -133,6 +137,10 @@
         const compact = document.getElementById("compact");
         compact.setConfig({ entry_id: "e2" });
         compact.hass = hass;
+
+        const subset = document.getElementById("subset");
+        subset.setConfig({ entry_id: "e2", numbers: ["b1", "Ivana"] });
+        subset.hass = hass;
 
         const minimal = document.getElementById("minimal");
         minimal.setConfig({ entity: "sensor.bonbon_385959111222_broj" });

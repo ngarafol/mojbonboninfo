@@ -106,6 +106,7 @@ title: Markov bonbon                   # opcionalno, zamjenjuje naziv
 | Opcija | Opis |
 |---|---|
 | `entry_id` | Prikaži samo brojeve jednog config entryja |
+| `numbers` | Lista brojeva koje kartica prikazuje — puni broj, labela (`b1`) ili zadnje 4 znamenke (`0805`). Prazno = svi. |
 | `entity` | Prikaži samo broj iz jednog senzora (npr. `sensor.bonbon_385911111111_phone_number`) |
 | `title` | Tekst uz `bonbon` u zaglavlju |
 

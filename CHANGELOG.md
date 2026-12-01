@@ -3,6 +3,16 @@
 Sve značajne promjene idu ovdje. Format: [Keep a Changelog](https://keepachangelog.com/),
 verzije po [SemVer](https://semver.org/).
 
+## [0.3.0] - 2026-12-01
+
+### Added
+
+- **Odabir brojeva po kartici**: `numbers:` u konfiguraciji kartice prima pune
+  brojeve, labele (`b1`) ili zadnje 4 znamenke (`0805`). Bez te opcije kartica
+  prikazuje sve brojeve računa.
+- Vizualni uređivač kartice sada ima checkboxe za brojeve uz odabir računa, pa
+  se 2 od 4 broja označe bez pisanja YAMLa.
+
 ## [0.2.2] - 2026-12-01
 
 ### Fixed
