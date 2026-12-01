@@ -3,6 +3,14 @@
 Sve značajne promjene idu ovdje. Format: [Keep a Changelog](https://keepachangelog.com/),
 verzije po [SemVer](https://semver.org/).
 
+## [0.1.5] - 2026-12-01
+
+### Added
+
+- Dijagnostika sada sadrži **sirovi odgovor portala** (`/profile/status` i
+  `/package/list-all2` po broju). Kad se broj paketa ne poklapa s onim što
+  portal prikazuje, iz dijagnostike se vidi točno koje polje to određuje.
+
 ## [0.1.4] - 2026-12-01
 
 ### Fixed

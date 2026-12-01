@@ -35,4 +35,6 @@ async def async_get_config_entry_diagnostics(
             "numbers": [number.as_dict() for number in data.numbers],
         },
         "last_update_success": coordinator.last_update_success,
+        # the portal's own answer, so a wrong count can be traced to its fields
+        "raw": coordinator.api.last_payloads,
     }

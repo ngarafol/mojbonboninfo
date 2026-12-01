@@ -83,6 +83,7 @@ class BonbonAPI:
         self._session = session
         self.portal = portal
         self._base_url = base_url
+        self.last_payloads: dict[str, dict[str, Any]] = {}
 
     async def async_get_account(self, *, now: datetime | None = None) -> Account:
         """Fetch every number, then balance and packages per number."""
@@ -157,6 +158,8 @@ class BonbonAPI:
         packages = await self._post(
             API_PACKAGES, {"msisdn": msisdn}, allow_failure=True
         )
+
+        self.last_payloads[msisdn] = {"profile": profile, "packages": packages}
 
         message = _failure(profile) or _failure(packages)
         if message is None and profile is None and packages is None:
