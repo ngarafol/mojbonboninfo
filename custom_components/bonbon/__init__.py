@@ -13,12 +13,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.loader import async_get_integration
 
 from .api import BonbonAPI
 from .const import CARD_FILENAME, CARD_URL, CONF_SESSION, DOMAIN
-from .coordinator import STORAGE_VERSION, BonbonCoordinator
+from .coordinator import KEEPALIVE_INTERVAL, STORAGE_VERSION, BonbonCoordinator
 from .session_import import PortalSession
 
 _LOGGER = logging.getLogger(__name__)
@@ -45,6 +46,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: BonbonConfigEntry) -> bo
 
     entry.runtime_data = coordinator
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
+    entry.async_on_unload(
+        async_track_time_interval(hass, coordinator.async_keepalive, KEEPALIVE_INTERVAL)
+    )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

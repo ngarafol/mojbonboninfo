@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -24,6 +24,11 @@ from .models import Account
 _LOGGER = logging.getLogger(__name__)
 STORAGE_VERSION = 1
 
+# Keycloak drops an idle SSO session (historically 30 minutes). Polling every
+# three hours cannot keep it alive, so the SSO handshake runs on its own, fast
+# timer; that refreshes the Keycloak session and hands back a fresh portal one.
+KEEPALIVE_INTERVAL = timedelta(minutes=10)
+
 
 class BonbonCoordinator(DataUpdateCoordinator[Account]):
     """Owns the portal session and the parsed account data."""
@@ -38,6 +43,8 @@ class BonbonCoordinator(DataUpdateCoordinator[Account]):
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
         )
         self._saved_session = json.dumps(api.portal.as_dict(), sort_keys=True)
+        self.last_keepalive: datetime | None = None
+        self.keepalive_failures = 0
         super().__init__(
             hass,
             _LOGGER,
@@ -88,6 +95,32 @@ class BonbonCoordinator(DataUpdateCoordinator[Account]):
             return False
         except BonbonConnectionError as err:
             raise UpdateFailed(f"Cannot reach the portal: {err}") from err
+
+    async def async_keepalive(self, now: datetime | None = None) -> None:
+        """Refresh the SSO session so it never idles out."""
+        if not self.api.has_sso_session():
+            return
+        try:
+            ok = await self.api.async_silent_reauth()
+        except BonbonConnectionError as err:
+            _LOGGER.debug("keepalive could not reach the SSO: %s", err)
+            return
+        except BonbonApiError as err:
+            _LOGGER.debug("keepalive got an unexpected SSO answer: %s", err)
+            return
+
+        self.last_keepalive = now or datetime.now().astimezone()
+        if ok:
+            self.keepalive_failures = 0
+            await self._async_save_session()
+            _LOGGER.debug("SSO session refreshed")
+        else:
+            self.keepalive_failures += 1
+            _LOGGER.warning(
+                "Could not refresh the bonbon SSO session (%s in a row); "
+                "the next poll will ask for a new login",
+                self.keepalive_failures,
+            )
 
     async def _async_save_session(self) -> None:
         """Persist rotated cookies so a restart does not need a new login."""

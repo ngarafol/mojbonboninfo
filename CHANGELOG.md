@@ -3,6 +3,22 @@
 Sve značajne promjene idu ovdje. Format: [Keep a Changelog](https://keepachangelog.com/),
 verzije po [SemVer](https://semver.org/).
 
+## [0.4.1] - 2026-12-02
+
+### Added
+
+- **SSO keepalive.** Keycloak gasi sesiju nakon ~30 min neaktivnosti, a polling
+  svaka 3 h je previše rijetko — zato je obnova znala pasti. Integracija sada
+  svakih 10 min prođe `prompt=none` (samo ako ima SSO kolačiće), što osvježi
+  Keycloak sesiju i vrati svježu portalnu.
+- Dijagnostika: `renewal.sso_cookies`, `last_keepalive`, `keepalive_failures` —
+  iz toga se odmah vidi je li SSO uvezen i radi li obnova.
+
+### Fixed
+
+- Tiha obnova je prije vraćala `true` i kad portal odbije kod (završi na
+  `/sso`); sada uspjeh znači da je završila na `/profil`.
+
 ## [0.4.0] - 2026-12-02
 
 ### Added

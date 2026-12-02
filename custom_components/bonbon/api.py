@@ -112,6 +112,12 @@ class BonbonAPI:
         except PayloadError as err:
             raise BonbonApiError(str(err)) from err
 
+    def has_sso_session(self) -> bool:
+        """Return True when Keycloak cookies were imported."""
+        return any(
+            host.endswith("hrvatskitelekom.hr") for host in self.portal.cookies.hosts()
+        )
+
     async def async_silent_reauth(self) -> bool:
         """Re-run the SSO handshake using the stored cookies.
 
@@ -119,9 +125,7 @@ class BonbonAPI:
         authorization endpoint answers `prompt=none` with a redirect straight
         back to the portal, which then issues a fresh portal session cookie.
         """
-        if not any(
-            host.endswith("hrvatskitelekom.hr") for host in self.portal.cookies.hosts()
-        ):
+        if not self.has_sso_session():
             return False
 
         query = urlencode(
@@ -138,8 +142,19 @@ class BonbonAPI:
         response = await self._request(
             "GET", f"{OIDC_AUTHORIZE_URL}?{query}", allow_redirects=True
         )
-        host = (urlsplit(response.url).hostname or "").lower()
-        return response.status < 400 and host.endswith("bonbon.hr")
+        parts = urlsplit(response.url)
+        host = (parts.hostname or "").lower()
+        # a landed /profil means the portal accepted the code and set a session;
+        # landing on /sso or the login page means it did not
+        ok = (
+            response.status < 400
+            and host.endswith("bonbon.hr")
+            and parts.path.startswith("/profil")
+        )
+        _LOGGER.debug(
+            "silent reauth ended at %s (%s) -> %s", response.url, response.status, ok
+        )
+        return ok
 
     async def async_touch_portal(self) -> bool:
         """Ask the portal page for a fresh session, if it is still logged in.

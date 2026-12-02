@@ -35,6 +35,13 @@ async def async_get_config_entry_diagnostics(
             "numbers": [number.as_dict() for number in data.numbers],
         },
         "last_update_success": coordinator.last_update_success,
+        "renewal": {
+            "sso_cookies": coordinator.api.has_sso_session(),
+            "last_keepalive": coordinator.last_keepalive.isoformat()
+            if coordinator.last_keepalive
+            else None,
+            "keepalive_failures": coordinator.keepalive_failures,
+        },
         # the portal's own answer, so a wrong count can be traced to its fields
         "raw": coordinator.api.last_payloads,
     }

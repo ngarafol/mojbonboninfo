@@ -235,6 +235,59 @@ async def test_card_exists_even_when_the_account_fails(hass: HomeAssistant) -> N
     ), "the card resource must be registered by async_setup, not by the entry"
 
 
+def with_sso(config_entry: MockConfigEntry) -> MockConfigEntry:
+    """Pretend the user also pasted the SSO export."""
+    config_entry.data[CONF_SESSION]["cookies"].append(
+        {
+            "name": "KEYCLOAK_IDENTITY",
+            "value": "abc",
+            "domain": "hrvatskitelekom.hr",
+            "path": "/",
+        }
+    )
+    return config_entry
+
+
+async def test_keepalive_refreshes_the_sso_session(hass: HomeAssistant) -> None:
+    config_entry = with_sso(entry())
+    config_entry.add_to_hass(hass)
+
+    with patch(
+        "custom_components.bonbon.api.BonbonAPI.async_get_account",
+        new=AsyncMock(return_value=ACCOUNT),
+    ):
+        assert await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    coordinator = config_entry.runtime_data
+    with patch.object(
+        coordinator.api, "async_silent_reauth", new=AsyncMock(return_value=True)
+    ) as reauth:
+        await coordinator.async_keepalive()
+    reauth.assert_awaited_once()
+    assert coordinator.last_keepalive is not None
+    assert coordinator.keepalive_failures == 0
+
+
+async def test_keepalive_does_nothing_without_sso_cookies(hass: HomeAssistant) -> None:
+    config_entry = entry()
+    config_entry.add_to_hass(hass)
+
+    with patch(
+        "custom_components.bonbon.api.BonbonAPI.async_get_account",
+        new=AsyncMock(return_value=ACCOUNT),
+    ):
+        assert await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    coordinator = config_entry.runtime_data
+    with patch.object(
+        coordinator.api, "async_silent_reauth", new=AsyncMock(return_value=True)
+    ) as reauth:
+        await coordinator.async_keepalive()
+    reauth.assert_not_awaited()
+
+
 async def test_config_flow_accepts_a_browser_session(hass: HomeAssistant) -> None:
     """Pasting a cURL creates the entry with a stable unique id."""
     result = await hass.config_entries.flow.async_init(
