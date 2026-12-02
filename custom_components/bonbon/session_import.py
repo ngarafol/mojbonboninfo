@@ -36,7 +36,6 @@ REPLAY_HEADERS = frozenset(
 
 ALLOWED_HOSTS = ("bonbon.hr", "hrvatskitelekom.hr")
 API_URL_FOR_IMPORT = "https://api4.bonbon.hr"
-COOKIE_DOMAIN = "bonbon.hr"
 
 
 URL_RE = re.compile(r"https?://[^\s'\"^]+")
@@ -162,6 +161,23 @@ def _normalise(text: str) -> str:
     return cleaned.strip()
 
 
+def _cookie_domain(host: str) -> str:
+    """Return the domain a host's cookies should be scoped to."""
+    for allowed in ALLOWED_HOSTS:
+        if host == allowed or host.endswith(f".{allowed}"):
+            return allowed
+    raise SessionImportError("wrong_host")
+
+
+def merge_sessions(primary: PortalSession, extra: PortalSession) -> PortalSession:
+    """Fold a second export (usually the SSO one) into the portal session."""
+    for key, cookie in extra.cookies.cookies.items():
+        primary.cookies.cookies[key] = cookie
+    for name, value in extra.headers.items():
+        primary.headers.setdefault(name, value)
+    return primary
+
+
 def _parse_cookie_header(text: str) -> PortalSession:
     """Fallback: the user pasted only a Cookie header."""
     value = text[len("cookie:") :].strip() if text.lower().startswith("cookie:") else text
@@ -177,13 +193,14 @@ def _build(url: str, cookies: list[str], headers: dict[str, str]) -> PortalSessi
         raise SessionImportError("wrong_host")
 
     # The export never carries cookie attributes, so scope them to the whole
-    # portal domain: the session is issued for .bonbon.hr and the API lives on
-    # api4 while the pages live on www.
+    # domain they came from: the portal session is issued for .bonbon.hr (api4
+    # and www), the SSO session for .hrvatskitelekom.hr.
+    domain = _cookie_domain(host)
     jar = CookieJar()
     for raw in cookies:
-        jar.update_from_headers(f"https://{COOKIE_DOMAIN}/", [raw])
+        jar.update_from_headers(f"https://{domain}/", [raw])
     for cookie in jar.cookies.values():
-        cookie.domain = COOKIE_DOMAIN
+        cookie.domain = domain
         cookie.domain_cookie = True
     if not jar:
         raise SessionImportError("no_cookie")

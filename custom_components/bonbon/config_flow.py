@@ -21,6 +21,7 @@ from .api import (
 )
 from .const import (
     CONF_CURL,
+    CONF_SSO_CURL,
     CONF_INCLUDED_NUMBERS,
     CONF_SCAN_INTERVAL_HOURS,
     CONF_SESSION,
@@ -32,7 +33,12 @@ from .const import (
 )
 from .coordinator import async_clear_session
 from .models import Account
-from .session_import import PortalSession, SessionImportError, parse_curl
+from .session_import import (
+    PortalSession,
+    SessionImportError,
+    merge_sessions,
+    parse_curl,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,7 +52,10 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_CURL): selector.TextSelector(
             selector.TextSelectorConfig(multiline=True)
-        )
+        ),
+        vol.Optional(CONF_SSO_CURL): selector.TextSelector(
+            selector.TextSelectorConfig(multiline=True)
+        ),
     }
 )
 
@@ -63,7 +72,7 @@ class BonbonConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             portal, account, error = await _async_check(
-                self.hass, user_input[CONF_CURL]
+                self.hass, user_input[CONF_CURL], user_input.get(CONF_SSO_CURL)
             )
             if error:
                 errors["base"] = error
@@ -97,7 +106,7 @@ class BonbonConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reauth_entry()
         if user_input is not None:
             portal, account, error = await _async_check(
-                self.hass, user_input[CONF_CURL]
+                self.hass, user_input[CONF_CURL], user_input.get(CONF_SSO_CURL)
             )
             if error:
                 errors["base"] = error
@@ -169,13 +178,19 @@ class BonbonOptionsFlow(OptionsFlow):
 
 
 async def _async_check(
-    hass: Any, curl: str
+    hass: Any, curl: str, sso_curl: str | None = None
 ) -> tuple[PortalSession | None, Account | None, str | None]:
     """Parse and prove a pasted session; returns (portal, account, error_key)."""
     try:
         portal = parse_curl(curl)
     except SessionImportError as err:
         return None, None, IMPORT_ERRORS.get(err.reason, "invalid_session")
+
+    if sso_curl and sso_curl.strip():
+        try:
+            merge_sessions(portal, parse_curl(sso_curl))
+        except SessionImportError as err:
+            return None, None, IMPORT_ERRORS.get(err.reason, "invalid_sso")
 
     try:
         return portal, await _async_validate(hass, portal), None

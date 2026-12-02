@@ -3,16 +3,18 @@
     "step": {
       "user": {
         "title": "Poveži bonbon",
-        "description": "bonbon prijava ide preko Hrvatskog Telekoma (Google, Apple, ...), pa Home Assistant preuzima sesiju koju tvoj preglednik već ima.\n\n1. Prijavi se na {portal_url} i otvori **Moj bonbon**\n2. Otvori Developer tools (F12) → **Network** i filtriraj `api4`\n3. Desni klik na bilo koji zahtjev na `api4.bonbon.hr` → **Copy** → **Copy as cURL**\n4. Zalijepi ovdje\n\nSesija se sprema lokalno i obnavlja u pozadini. Kad istekne, dobit ćeš obavijest da zalijepiš novu. Kopiraj **POST** red, ne `OPTIONS` iznad njega.",
+        "description": "bonbon prijava ide preko Hrvatskog Telekoma (Google, Apple, ...), pa Home Assistant preuzima sesiju koju tvoj preglednik već ima.\n\n1. Prijavi se na {portal_url} i otvori **Moj bonbon**\n2. Otvori Developer tools (F12) → **Network** i filtriraj `api4`\n3. Desni klik na bilo koji zahtjev na `api4.bonbon.hr` → **Copy** → **Copy as cURL**\n4. Zalijepi ovdje\n\nSesija se sprema lokalno i obnavlja u pozadini. Kad istekne, dobit ćeš obavijest da zalijepiš novu. Kopiraj **POST** red, ne `OPTIONS` iznad njega.\n\n**Automatsko obnavljanje (preporučeno).** Zalijepi drugi zahtjev s `login.hrvatskitelekom.hr` u opcionalno polje: dok si prijavljen otvori `https://login.hrvatskitelekom.hr/realms/Bonbon/protocol/openid-connect/auth?client_id=bonbon&response_type=code&scope=openid&redirect_uri=https%3A%2F%2Fwww.bonbon.hr%2Fsso&prompt=none` uz otvorene DevTools, pa kopiraj taj zahtjev kao cURL. S njim se portalna sesija obnavlja sama; bez njega ćeš morati ponovno zalijepiti cURL kad portalna sesija istekne.",
         "data": {
-          "curl": "Kopirani zahtjev (cURL)"
+          "curl": "Kopirani zahtjev (cURL)",
+          "sso_curl": "SSO zahtjev (opcionalno, uključuje auto-obnovu)"
         }
       },
       "reauth_confirm": {
         "title": "bonbon sesija je istekla",
-        "description": "Sesija koju je Home Assistant koristio više nije valjana. Prijavi se ponovno na {portal_url}, pa kopiraj zahtjev na `api4.bonbon.hr`:\n\nDeveloper tools (F12) → **Network** → filtriraj `api4` → desni klik na zahtjev → **Copy** → **Copy as cURL**. Kopiraj **POST** red, ne `OPTIONS` iznad njega.",
+        "description": "Sesija koju je Home Assistant koristio više nije valjana. Prijavi se ponovno na {portal_url}, pa kopiraj zahtjev na `api4.bonbon.hr`:\n\nDeveloper tools (F12) → **Network** → filtriraj `api4` → desni klik na zahtjev → **Copy** → **Copy as cURL**. Kopiraj **POST** red, ne `OPTIONS` iznad njega.\n\nOpcionalno drugo polje (`login.hrvatskitelekom.hr`) uključuje automatsko obnavljanje za sljedeći put.",
         "data": {
-          "curl": "Kopirani zahtjev (cURL)"
+          "curl": "Kopirani zahtjev (cURL)",
+          "sso_curl": "SSO zahtjev (opcionalno, uključuje auto-obnovu)"
         }
       }
     },
@@ -23,7 +25,8 @@
       "unknown": "Neočekivan odgovor portala. Pogledaj log Home Assistenta.",
       "invalid_session_no_cookie": "Zalijepljeni zahtjev nema kolačiće. Kopiraj **POST** red (npr. `msisdn_data/list-all`), ne `OPTIONS` red iznad njega.",
       "invalid_session_options": "To je `OPTIONS` (preflight) zahtjev i nema sesiju. Kopiraj `POST` zahtjev istog naziva.",
-      "invalid_session_host": "Taj zahtjev nije na bonbon.hr. Kopiraj neki s `api4.bonbon.hr`."
+      "invalid_session_host": "Taj zahtjev nije na bonbon.hr. Kopiraj neki s `api4.bonbon.hr`.",
+      "invalid_sso": "Drugo polje mora biti zahtjev s login.hrvatskitelekom.hr (SSO authorize), ne s bonbon.hr."
     },
     "abort": {
       "already_configured": "Ovaj bonbon račun je već dodan.",

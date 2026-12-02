@@ -6,6 +6,7 @@ import time
 
 from bonbon_under_test.cookies import CookieJar
 from bonbon_under_test.session_import import (
+    merge_sessions,
     SessionImportError,
     parse_curl,
 )
@@ -154,6 +155,30 @@ def test_copied_cookie_reaches_the_api_host() -> None:
     assert "PHPSESSID=abc123" in (
         portal.cookies.header_for("https://api4.bonbon.hr/msisdn_data/list-all") or ""
     )
+
+
+def test_sso_cookies_are_scoped_to_the_sso_host() -> None:
+    """The Keycloak export must never be sent to bonbon.hr and vice versa."""
+    sso = parse_curl(
+        "curl 'https://login.hrvatskitelekom.hr/realms/Bonbon/protocol/openid-connect/auth' "
+        "-H 'cookie: KEYCLOAK_IDENTITY=abc; KEYCLOAK_SESSION=xyz'"
+    )
+    portal = parse_curl(
+        "curl 'https://api4.bonbon.hr/msisdn_data/list-all' -H 'cookie: PHPSESSID=1'"
+    )
+    merged = merge_sessions(portal, sso)
+
+    api = merged.cookies.header_for("https://api4.bonbon.hr/x") or ""
+    sso_header = (
+        merged.cookies.header_for(
+            "https://login.hrvatskitelekom.hr/realms/Bonbon/protocol/openid-connect/auth"
+        )
+        or ""
+    )
+    assert "PHPSESSID=1" in api
+    assert "KEYCLOAK" not in api
+    assert "KEYCLOAK_IDENTITY=abc" in sso_header
+    assert "PHPSESSID" not in sso_header
 
 
 def test_parse_cookie_header_only() -> None:

@@ -185,10 +185,28 @@ automation:
 - Rotirani cookieji se spremaju nakon svakog uspješnog polla, pa restart Home
   Assistenta ne traži novu prijavu.
 
-> Napomena: tiha obnova radi samo ako su u zalijepljenom zahtjevu i cookieji
-> `login.hrvatskitelekom.hr`. Ako kopiraš zahtjev s `www.bonbon.hr`, portal
-> sesija se obnavlja dok god ju bonbon drži živom; kad istekne, slijedi
-> reauth. To je i očekivano ponašanje.
+### Automatsko obnavljanje (SSO) — preporučeno
+
+Portalna sesija kratko živi, pa se integracija obnavlja preko **SSO sesije
+Hrvatskog Telekoma**. Za to joj treba jedan dodatni kolačić, jednokratno:
+
+1. Prijavi se na <https://www.bonbon.hr> kao inače.
+2. Otvori DevTools → **Network** i uključi **Preserve log**.
+3. U istom tabu otvori:
+
+   ```
+   https://login.hrvatskitelekom.hr/realms/Bonbon/protocol/openid-connect/auth?client_id=bonbon&response_type=code&scope=openid&redirect_uri=https%3A%2F%2Fwww.bonbon.hr%2Fsso&prompt=none
+   ```
+
+   Keycloak te prepozna (već si prijavljen) i vrati na portal.
+4. U Networku se pojavi zahtjev na `login.hrvatskitelekom.hr` → desni klik →
+   **Copy** → **Copy as cURL**.
+5. U Home Assistantu, pri dodavanju ili u **Reauthenticate**, zalijepi to u
+   **drugo (opcionalno) polje**.
+
+S tim se portalna sesija obnavlja tiho, bez tebe — dokle god traje SSO sesija
+(tjednima, ovisi o bonbonu). Bez njega HA može samo zamoliti za novi cURL kad
+portalna sesija istekne.
 
 ## Rješavanje problema
 

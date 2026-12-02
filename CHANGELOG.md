@@ -3,6 +3,18 @@
 Sve značajne promjene idu ovdje. Format: [Keep a Changelog](https://keepachangelog.com/),
 verzije po [SemVer](https://semver.org/).
 
+## [0.4.0] - 2026-12-02
+
+### Added
+
+- **Automatsko obnavljanje sesije.** Config flow (i reauth) ima drugo,
+  opcionalno polje za SSO zahtjev s `login.hrvatskitelekom.hr`. S tim
+  kolačićem integracija sama ponovi `prompt=none` handshake i dobije svježu
+  portalnu sesiju — bez tebe, dokle god traje Keycloak sesija (tjednima).
+  Bez njega ostaje samo portalni kolačić i reauth kad on istekne.
+- Kolačići se vežu na domenu iz koje su došli (`.bonbon.hr` vs
+  `.hrvatskitelekom.hr`) i nikad se ne šalju na pogrešan host.
+
 ## [0.3.2] - 2026-12-01
 
 ### Fixed

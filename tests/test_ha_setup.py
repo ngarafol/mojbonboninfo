@@ -16,6 +16,7 @@ from custom_components.bonbon.const import (
     CONF_CURL,
     CONF_INCLUDED_NUMBERS,
     CONF_SESSION,
+    CONF_SSO_CURL,
     DOMAIN,
 )
 from custom_components.bonbon.models import Account, Package, PhoneNumber
@@ -44,6 +45,10 @@ ACCOUNT = Account(
 )
 
 CURL = "curl 'https://www.bonbon.hr/api/moj-bonbon/account' -H 'cookie: sid=1'"
+SSO_CURL = (
+    "curl 'https://login.hrvatskitelekom.hr/realms/Bonbon/protocol/openid-connect/auth' "
+    "-H 'cookie: KEYCLOAK_IDENTITY=abc'"
+)
 
 
 def entry() -> MockConfigEntry:
@@ -246,8 +251,26 @@ async def test_config_flow_accepts_a_browser_session(hass: HomeAssistant) -> Non
             result["flow_id"], {CONF_CURL: CURL}
         )
     assert result["type"] == "create_entry"
-    assert result["data"][CONF_SESSION]["cookies"]
+    cookies = result["data"][CONF_SESSION]["cookies"]
+    assert cookies
     assert result["result"].unique_id == "385911111111"
+
+
+async def test_config_flow_keeps_the_optional_sso_session(hass: HomeAssistant) -> None:
+    """The second field is what makes renewal automatic."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}
+    )
+    with patch(
+        "custom_components.bonbon.config_flow._async_validate",
+        new=AsyncMock(return_value=ACCOUNT),
+    ):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_CURL: CURL, CONF_SSO_CURL: SSO_CURL}
+        )
+    assert result["type"] == "create_entry"
+    names = {cookie["name"] for cookie in result["data"][CONF_SESSION]["cookies"]}
+    assert {"sid", "KEYCLOAK_IDENTITY"} <= names
 
 
 async def test_config_flow_rejects_garbage(hass: HomeAssistant) -> None:

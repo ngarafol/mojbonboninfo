@@ -3,16 +3,18 @@
     "step": {
       "user": {
         "title": "Connect Bonbon",
-        "description": "Bonbon signs in through Hrvatski Telekom SSO (Google, Apple, ...), so Home Assistant replays the session your browser already has.\n\n1. Sign in at {portal_url} and open **Moj bonbon**\n2. Open Developer tools (F12) → **Network** and filter `api4`\n3. Right-click any `api4.bonbon.hr` request → **Copy** → **Copy as cURL**\n4. Paste it below\n\nThe session is stored locally and renewed in the background. When it finally expires you will get a notification asking for a fresh one. Copy the **POST** row, not the `OPTIONS` one above it.",
+        "description": "Bonbon signs in through Hrvatski Telekom SSO (Google, Apple, ...), so Home Assistant replays the session your browser already has.\n\n1. Sign in at {portal_url} and open **Moj bonbon**\n2. Open Developer tools (F12) → **Network** and filter `api4`\n3. Right-click any `api4.bonbon.hr` request → **Copy** → **Copy as cURL**\n4. Paste it below\n\nThe session is stored locally and renewed in the background. When it finally expires you will get a notification asking for a fresh one. Copy the **POST** row, not the `OPTIONS` one above it.\n\n**Automatic renewal (recommended).** Paste a second request from `login.hrvatskitelekom.hr` into the optional field: while signed in, open `https://login.hrvatskitelekom.hr/realms/Bonbon/protocol/openid-connect/auth?client_id=bonbon&response_type=code&scope=openid&redirect_uri=https%3A%2F%2Fwww.bonbon.hr%2Fsso&prompt=none` with DevTools open, then copy that request as cURL. With it, Home Assistant renews the portal session by itself; without it you will be asked to sign in again whenever the portal session expires.",
         "data": {
-          "curl": "Copied request (cURL)"
+          "curl": "Copied request (cURL)",
+          "sso_curl": "SSO request (optional, enables auto-renewal)"
         }
       },
       "reauth_confirm": {
         "title": "Bonbon session expired",
-        "description": "The session Home Assistant was using is no longer valid. Sign in at {portal_url} again, then copy an `api4.bonbon.hr` request:\n\nDeveloper tools (F12) → **Network** → filter `api4` → right-click a request → **Copy** → **Copy as cURL**. Copy the **POST** row, not the `OPTIONS` one above it.",
+        "description": "The session Home Assistant was using is no longer valid. Sign in at {portal_url} again, then copy an `api4.bonbon.hr` request:\n\nDeveloper tools (F12) → **Network** → filter `api4` → right-click a request → **Copy** → **Copy as cURL**. Copy the **POST** row, not the `OPTIONS` one above it.\n\nThe optional second field (`login.hrvatskitelekom.hr`) turns on automatic renewal for the next time.",
         "data": {
-          "curl": "Copied request (cURL)"
+          "curl": "Copied request (cURL)",
+          "sso_curl": "SSO request (optional, enables auto-renewal)"
         }
       }
     },
@@ -23,7 +25,8 @@
       "unknown": "Unexpected answer from the portal. Check the Home Assistant log.",
       "invalid_session_no_cookie": "The pasted request carries no cookies. Copy the **POST** row (e.g. `msisdn_data/list-all`), not the `OPTIONS` row above it.",
       "invalid_session_options": "That is the `OPTIONS` preflight request, which has no session. Copy the `POST` request with the same name instead.",
-      "invalid_session_host": "That request is not on bonbon.hr. Copy one from `api4.bonbon.hr`."
+      "invalid_session_host": "That request is not on bonbon.hr. Copy one from `api4.bonbon.hr`.",
+      "invalid_sso": "The second field must be a request from login.hrvatskitelekom.hr (the SSO authorize call), not from bonbon.hr."
     },
     "abort": {
       "already_configured": "This Bonbon account is already set up.",

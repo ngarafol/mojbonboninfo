@@ -16,6 +16,7 @@ MAX_SCAN_INTERVAL_HOURS: Final = 24
 
 CONF_SCAN_INTERVAL_HOURS: Final = "scan_interval_hours"
 CONF_CURL: Final = "curl"
+CONF_SSO_CURL: Final = "sso_curl"
 CONF_SESSION: Final = "session"
 CONF_INCLUDED_NUMBERS: Final = "included_numbers"
 
